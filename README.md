@@ -27,13 +27,13 @@ later without changing the app.
 
 ## Setup (once)
 
-**Phone:** build and install the app (or install a prebuilt APK with `adb install`):
+**Phone:** download `webcamdroid-<version>.apk` from the project's GitHub
+**Releases** page and open it on the phone. Android asks you to allow installing
+apps from that source the first time. Or install it from a computer with
+`adb install webcamdroid-<version>.apk`.
 
-```sh
-cd android
-./gradlew assembleRelease
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
+To build it yourself: `cd android && ./gradlew assembleRelease`, then
+`adb install -r app/build/outputs/apk/release/app-release.apk`.
 
 **Ubuntu (24.04 or newer):** download `webcamdroid_<version>_amd64.deb` from
 the project's GitHub **Releases** page, then install it from a terminal:
@@ -58,11 +58,13 @@ your user. Remove it with `./uninstall.sh`.
 
 ### Making a release (maintainers)
 
-Push a version tag and GitHub Actions builds the `.deb` and attaches it to a
-release ([.github/workflows/release-linux.yml](.github/workflows/release-linux.yml)):
+Push a version tag and GitHub Actions builds the `.deb` and the signed APK and
+publishes both as a release ([.github/workflows/release.yml](.github/workflows/release.yml)).
+The tag must match `versionName` in `android/app/build.gradle`. Also raise
+`versionCode` there for every release, or phones won't update.
 
 ```sh
-git tag v1.2.0 && git push origin v1.2.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 Set the repository variable `DEB_MAINTAINER` (for example `Your Name <you@example.org>`)

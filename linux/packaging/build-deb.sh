@@ -3,6 +3,7 @@
 # Output: linux/dist/webcamdroid_<version>_<arch>.deb
 # Env: VERSION (default: from webcamdroid-gui), MAINTAINER (default below).
 set -e
+umask 022   # packaged files and directories must not be group/world-writable
 HERE=$(cd "$(dirname "$0")" && pwd)
 LINUX=$(dirname "$HERE")
 cd "$LINUX"
@@ -14,6 +15,7 @@ ARCH=$(dpkg --print-architecture)
 APP_ID=com.webcamdroid.WebCamDroid
 OUT="$LINUX/dist"
 ROOT=$(mktemp -d)
+chmod 755 "$ROOT"
 trap 'rm -rf "$ROOT"' EXIT
 
 echo "Building webcamdroid $VERSION ($ARCH)"
@@ -32,6 +34,14 @@ done
 mkdir -p "$ROOT/usr/share/applications"
 sed 's|@BINDIR@|/usr/bin|' "data/$APP_ID.desktop.in" > "$ROOT/usr/share/applications/$APP_ID.desktop"
 chmod 644 "$ROOT/usr/share/applications/$APP_ID.desktop"
+# License, as Debian expects it.
+install -d "$ROOT/usr/share/doc/webcamdroid"
+{
+    cat "$LINUX/../LICENSE"
+    printf '\nThe app icons use Material Symbols by Google, licensed under the Apache\n'
+    printf 'License 2.0: https://github.com/google/material-design-icons\n'
+} > "$ROOT/usr/share/doc/webcamdroid/copyright"
+chmod 644 "$ROOT/usr/share/doc/webcamdroid/copyright"
 # Virtual camera config (module options, load at boot, udev rule) from setup.sh.
 sh setup.sh --write-config "$ROOT/usr/lib"
 find "$ROOT/usr/lib" -type f -exec chmod 644 {} +

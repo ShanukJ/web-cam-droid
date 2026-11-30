@@ -210,3 +210,13 @@ The phone side stays the same. Each new desktop client needs to:
    - **Windows 11:** a Media Foundation virtual camera (`MFCreateVirtualCamera`).
      Windows 10 needs a DirectShow source filter.
    - **macOS 12.3+:** a CoreMediaIO Camera Extension (System Extension).
+
+---
+
+<p align="center">
+  Supported by<br>
+  <a href="https://github.com/wireappsltd">
+    <img src="https://avatars.githubusercontent.com/u/80209263?s=128&v=4" alt="WireApps" width="64" height="64"><br>
+    WireApps
+  </a>
+</p>

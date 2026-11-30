@@ -16,7 +16,7 @@ jobs:
     # Built on the oldest supported Ubuntu so the package installs on 24.04 and newer.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build .deb
         env:
@@ -25,7 +25,7 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
           linux/packaging/build-deb.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: webcamdroid-deb
           path: linux/dist/*.deb

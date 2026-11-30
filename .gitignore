@@ -9,3 +9,7 @@ linux/webcamdroid
 *.o
 linux/dist/
 __pycache__/
+# Signing keys never belong in the repository
+*.jks
+*.keystore
+*.p12

@@ -69,6 +69,22 @@ Set the repository variable `DEB_MAINTAINER` (for example `Your Name <you@exampl
 to put your contact in the package. To build the package locally, run
 `linux/packaging/build-deb.sh`; it writes `linux/dist/webcamdroid_<version>_<arch>.deb`.
 
+**Android signing:** release APKs are signed with a key kept outside the
+repository. Gradle reads it from `~/.gradle/gradle.properties`:
+
+```properties
+webcamdroid.keystore.file=/path/to/release.jks
+webcamdroid.keystore.password=...
+webcamdroid.key.alias=webcamdroid
+webcamdroid.key.password=...
+```
+
+CI uses the `WEBCAMDROID_KEYSTORE_FILE`, `WEBCAMDROID_KEYSTORE_PASSWORD`,
+`WEBCAMDROID_KEY_ALIAS` and `WEBCAMDROID_KEY_PASSWORD` environment variables
+instead, and refuses to build a release without them. Without a key, local
+release builds fall back to the debug key, with a warning. Every update must be
+signed with the same key, so keep a backup of the keystore and its password.
+
 ## Use
 
 1. Open **WebCamDroid** on the phone. It shows its WiFi IP and a camera preview.

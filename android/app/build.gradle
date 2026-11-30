@@ -2,6 +2,23 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing key, kept outside the repository. Set it in ~/.gradle/gradle.properties
+// (webcamdroid.keystore.file, webcamdroid.keystore.password, webcamdroid.key.alias,
+// webcamdroid.key.password) or, in CI, with the matching WEBCAMDROID_* environment variables.
+def signingValue = { String prop, String env -> System.getenv(env) ?: project.findProperty(prop) }
+def releaseKeystore = signingValue('webcamdroid.keystore.file', 'WEBCAMDROID_KEYSTORE_FILE')
+
+if (!releaseKeystore) {
+    gradle.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.name.toLowerCase().contains('release') }) {
+            if (System.getenv('CI')) {
+                throw new GradleException('Release signing key not configured (WEBCAMDROID_KEYSTORE_FILE etc.).')
+            }
+            logger.warn('WebCamDroid: no release signing key configured; signing the release build with the debug key.')
+        }
+    }
+}
+
 android {
     namespace 'com.webcamdroid'
     compileSdk 35
@@ -14,11 +31,21 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword signingValue('webcamdroid.keystore.password', 'WEBCAMDROID_KEYSTORE_PASSWORD')
+                keyAlias signingValue('webcamdroid.key.alias', 'WEBCAMDROID_KEY_ALIAS')
+                keyPassword signingValue('webcamdroid.key.password', 'WEBCAMDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // Signed with the debug key so `assembleRelease` gives an installable APK.
-            signingConfig signingConfigs.debug
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 

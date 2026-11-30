@@ -1,0 +1,11 @@
+# Weekly pull requests to keep GitHub Actions and the Android build tools current.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly

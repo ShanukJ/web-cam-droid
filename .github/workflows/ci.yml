@@ -1,0 +1,44 @@
+# Builds and checks every pull request and every push to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the client (warnings are errors)
+        run: make -C linux CFLAGS="-O2 -Wall -Wextra -Werror"
+
+      - name: Check the desktop app and scripts
+        run: |
+          python3 -c "import py_compile; py_compile.compile('linux/webcamdroid-gui', cfile='/tmp/gui.pyc', doraise=True)"
+          for f in linux/*.sh linux/packaging/*.sh linux/packaging/debian/*; do sh -n "$f"; done
+
+      - name: Build the .deb
+        run: linux/packaging/build-deb.sh
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the app
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          cd android
+          ./gradlew assembleDebug --no-daemon -q

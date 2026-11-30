@@ -1,9 +1,13 @@
 # WebCamDroid
 
+[![CI](https://github.com/ShanukJ/web-cam-droid/actions/workflows/ci.yml/badge.svg)](https://github.com/ShanukJ/web-cam-droid/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/ShanukJ/web-cam-droid)](https://github.com/ShanukJ/web-cam-droid/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Use an Android phone as a webcam over USB or WiFi. There are two small programs
 and no third-party libraries:
 
-- **Android app** ([android/](android/)): plain Java with framework APIs only (26 KB APK, Android 7+).
+- **Android app** ([android/](android/)): plain Java with framework APIs only (about 33 KB APK, Android 7+).
   It captures with Camera2, encodes JPEG, and serves the frames over TCP.
 - **Ubuntu app** ([linux/](linux/)): a GTK4/libadwaita desktop app with a live
   preview, plus the `webcamdroid` program that does the video work. That program
@@ -228,6 +232,24 @@ The phone side stays the same. Each new desktop client needs to:
    - **Windows 11:** a Media Foundation virtual camera (`MFCreateVirtualCamera`).
      Windows 10 needs a DirectShow source filter.
    - **macOS 12.3+:** a CoreMediaIO Camera Extension (System Extension).
+
+## Contributing
+
+Contributions are welcome, from bug reports to Windows and macOS clients. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send a pull
+request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+The video stream isn't encrypted: while the phone app runs, any device on the
+same network can watch it. Use trusted networks or USB, and stop the app when
+you're done. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+WebCamDroid is released under the [MIT License](LICENSE). The app icons use
+[Material Symbols](https://github.com/google/material-design-icons) by Google
+(Apache License 2.0).
 
 ---
 

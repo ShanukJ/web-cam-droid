@@ -31,7 +31,7 @@
 
 #include "jpeg.h"
 
-#define VERSION        "1.0"
+#define VERSION        "1.0.0"
 #define DEFAULT_PORT   8765
 #define BEACON_PORT    8766
 #define APP_ACTIVITY   "com.webcamdroid/.MainActivity"

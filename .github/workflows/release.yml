@@ -45,7 +45,7 @@ jobs:
       - name: Check the tag matches the app version
         if: github.ref_type == 'tag'
         run: |
-          app=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" android/app/build.gradle)
+          app=$(sed -n "s/.*versionName *=* *'\(.*\)'.*/\1/p" android/app/build.gradle)
           if [ "v$app" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match versionName $app in android/app/build.gradle"
             exit 1
@@ -78,7 +78,7 @@ jobs:
             echo "::error::APK is signed with an unexpected certificate ($actual)"
             exit 1
           fi
-          version=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" android/app/build.gradle)
+          version=$(sed -n "s/.*versionName *=* *'\(.*\)'.*/\1/p" android/app/build.gradle)
           mkdir -p dist && cp "$apk" "dist/webcamdroid-$version.apk"
 
       - uses: actions/upload-artifact@v7

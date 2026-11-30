@@ -20,37 +20,37 @@ if (!releaseKeystore) {
 }
 
 android {
-    namespace 'com.webcamdroid'
-    compileSdk 35
+    namespace = 'com.webcamdroid'
+    compileSdk = 35
 
     defaultConfig {
-        applicationId 'com.webcamdroid'
-        minSdk 24
-        targetSdk 35
-        versionCode 2
-        versionName '1.0.1'
+        applicationId = 'com.webcamdroid'
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 2
+        versionName = '1.0.1'
     }
 
     signingConfigs {
         release {
             if (releaseKeystore) {
-                storeFile file(releaseKeystore)
-                storePassword signingValue('webcamdroid.keystore.password', 'WEBCAMDROID_KEYSTORE_PASSWORD')
-                keyAlias signingValue('webcamdroid.key.alias', 'WEBCAMDROID_KEY_ALIAS')
-                keyPassword signingValue('webcamdroid.key.password', 'WEBCAMDROID_KEY_PASSWORD')
+                storeFile = file(releaseKeystore)
+                storePassword = signingValue('webcamdroid.keystore.password', 'WEBCAMDROID_KEYSTORE_PASSWORD')
+                keyAlias = signingValue('webcamdroid.key.alias', 'WEBCAMDROID_KEY_ALIAS')
+                keyPassword = signingValue('webcamdroid.key.password', 'WEBCAMDROID_KEY_PASSWORD')
             }
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
-            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled = false
+            signingConfig = releaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }

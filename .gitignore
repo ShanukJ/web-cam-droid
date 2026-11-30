@@ -1,0 +1,11 @@
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+# Linux
+linux/webcamdroid
+*.o
+linux/dist/
+__pycache__/

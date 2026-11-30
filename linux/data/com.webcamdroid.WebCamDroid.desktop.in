@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WebCamDroid
+Comment=Use your Android phone as a webcam
+Exec=@BINDIR@/webcamdroid-gui
+Icon=com.webcamdroid.WebCamDroid
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=webcam;camera;phone;android;video;
+StartupNotify=true

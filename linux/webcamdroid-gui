@@ -1,0 +1,992 @@
+#!/usr/bin/python3
+"""WebCamDroid desktop app: a GTK4/libadwaita front end for `webcamdroid`.
+
+Uses only what Ubuntu installs by default (python3-gi, GTK 4, libadwaita).
+The video work is done by the `webcamdroid` program, driven in --ui mode:
+it reports status and preview frames on stdout and takes commands on stdin.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+APP_ID = "com.webcamdroid.WebCamDroid"
+VERSION = "1.2"
+HERE = os.path.dirname(os.path.realpath(__file__))
+CONFIG_PATH = os.path.join(GLib.get_user_config_dir(), "webcamdroid", "settings.json")
+# Installed by setup.sh (manual install) or shipped by the .deb package.
+UDEV_RULES = ("/etc/udev/rules.d/70-webcamdroid.rules", "/usr/lib/udev/rules.d/70-webcamdroid.rules")
+AUTOSTART_PATH = os.path.join(GLib.get_user_config_dir(), "autostart", APP_ID + ".desktop")
+
+MODES = [("auto", "Automatic"), ("usb", "USB cable"), ("wifi", "Wi‑Fi")]
+SIZES = [("640x480", "640 × 480"), ("1280x720", "1280 × 720 (HD)"), ("1920x1080", "1920 × 1080 (Full HD)")]
+RATES = [(15, "15 fps"), (24, "24 fps"), (30, "30 fps")]
+
+DEFAULTS = {
+    "mode": "auto",
+    "host": "",
+    "size": "1280x720",
+    "fps": 30,
+    "mirror": False,
+    "rotate180": False,
+    "start_on_open": False,
+    "run_in_background": True,
+    "start_at_login": False,
+    "background_hint_shown": False,
+}
+
+CSS = """
+.preview-card { border-radius: 14px; }
+.preview-card.live { background-color: #000; }
+.osd-pill {
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+.hint { opacity: 0.75; }
+"""
+
+
+# ---------------------------------------------------------------- helpers
+
+def find_file(*candidates):
+    for c in candidates:
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def client_path():
+    return find_file(os.path.join(HERE, "webcamdroid"), shutil.which("webcamdroid"))
+
+
+def setup_path():
+    return find_file(
+        os.path.join(HERE, "setup.sh"),
+        os.path.join(HERE, "..", "share", "webcamdroid", "setup.sh"),
+    )
+
+
+def virtual_camera_state():
+    """'ok', 'missing' (no v4l2loopback device) or 'outdated' (udev rule missing)."""
+    base = "/sys/devices/virtual/video4linux"
+    try:
+        found = any(os.path.exists(os.path.join(base, d, "name")) for d in os.listdir(base))
+    except OSError:
+        found = False
+    if not found:
+        return "missing"
+    return "ok" if any(os.path.exists(r) for r in UDEV_RULES) else "outdated"
+
+
+def load_settings():
+    s = dict(DEFAULTS)
+    try:
+        with open(CONFIG_PATH) as f:
+            s.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
+    except (OSError, ValueError):
+        pass
+    return s
+
+
+def save_settings(s):
+    try:
+        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
+        tmp = CONFIG_PATH + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(s, f, indent=2)
+        os.replace(tmp, CONFIG_PATH)
+    except OSError:
+        pass
+
+
+def set_start_at_login(enabled):
+    """Adds or removes an autostart entry that starts the app hidden in the top bar."""
+    try:
+        if enabled:
+            os.makedirs(os.path.dirname(AUTOSTART_PATH), exist_ok=True)
+            with open(AUTOSTART_PATH, "w") as f:
+                f.write("[Desktop Entry]\nType=Application\nName=WebCamDroid\n"
+                        f"Exec={os.path.realpath(__file__)} --background\n"
+                        f"Icon={APP_ID}\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n")
+        elif os.path.exists(AUTOSTART_PATH):
+            os.remove(AUTOSTART_PATH)
+        return True
+    except OSError:
+        return False
+
+
+def tray_icon_dir():
+    """Directory holding the tray icons, for the StatusNotifierItem IconThemePath."""
+    for base in (os.path.join(HERE, "data", "icons"), os.path.join(HERE, "..", "share", "icons")):
+        d = os.path.realpath(os.path.join(base, "hicolor", "scalable", "status"))
+        if os.path.isfile(os.path.join(d, APP_ID + "-off-symbolic.svg")):
+            return d
+    return ""
+
+
+# ---------------------------------------------------------------- tray icon
+#
+# GTK 4 has no tray API and the usual AppIndicator library is GTK 3 only, so the
+# icon speaks the freedesktop StatusNotifierItem + dbusmenu protocols directly
+# over D-Bus. Ubuntu's top bar shows these (ubuntu-appindicators extension).
+
+SNI_XML = """<node><interface name="org.kde.StatusNotifierItem">
+  <property name="Category" type="s" access="read"/>
+  <property name="Id" type="s" access="read"/>
+  <property name="Title" type="s" access="read"/>
+  <property name="Status" type="s" access="read"/>
+  <property name="IconName" type="s" access="read"/>
+  <property name="IconThemePath" type="s" access="read"/>
+  <property name="ToolTip" type="(sa(iiay)ss)" access="read"/>
+  <property name="Menu" type="o" access="read"/>
+  <property name="ItemIsMenu" type="b" access="read"/>
+  <method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="SecondaryActivate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="Scroll"><arg type="i" direction="in"/><arg type="s" direction="in"/></method>
+  <signal name="NewTitle"/><signal name="NewIcon"/><signal name="NewToolTip"/>
+  <signal name="NewStatus"><arg type="s"/></signal>
+</interface></node>"""
+
+MENU_XML = """<node><interface name="com.canonical.dbusmenu">
+  <property name="Version" type="u" access="read"/>
+  <property name="TextDirection" type="s" access="read"/>
+  <property name="Status" type="s" access="read"/>
+  <property name="IconThemePath" type="as" access="read"/>
+  <method name="GetLayout">
+    <arg type="i" direction="in"/><arg type="i" direction="in"/><arg type="as" direction="in"/>
+    <arg type="u" direction="out"/><arg type="(ia{sv}av)" direction="out"/>
+  </method>
+  <method name="GetGroupProperties">
+    <arg type="ai" direction="in"/><arg type="as" direction="in"/><arg type="a(ia{sv})" direction="out"/>
+  </method>
+  <method name="GetProperty">
+    <arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="out"/>
+  </method>
+  <method name="Event">
+    <arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="u" direction="in"/>
+  </method>
+  <method name="EventGroup"><arg type="a(isvu)" direction="in"/><arg type="ai" direction="out"/></method>
+  <method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
+  <method name="AboutToShowGroup">
+    <arg type="ai" direction="in"/><arg type="ai" direction="out"/><arg type="ai" direction="out"/>
+  </method>
+  <signal name="ItemsPropertiesUpdated"><arg type="a(ia{sv})"/><arg type="a(ias)"/></signal>
+  <signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal>
+  <signal name="ItemActivationRequested"><arg type="i"/><arg type="u"/></signal>
+</interface></node>"""
+
+WATCHER = "org.kde.StatusNotifierWatcher"
+
+
+class Tray:
+    SNI_PATH = "/StatusNotifierItem"
+    MENU_PATH = "/MenuBar"
+
+    def __init__(self, on_activate, on_availability):
+        self.on_activate = on_activate              # icon clicked
+        self.on_availability = on_availability      # top bar host appeared/vanished
+        self.items = []                             # [(label, enabled, callback) | None]
+        self.revision = 1
+        self.icon = APP_ID + "-off-symbolic"
+        self.tooltip = ("WebCamDroid", "")
+        self.icon_dir = tray_icon_dir()
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        self.name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
+        self.available = self._watcher_present()
+        self._owned = False
+
+        sni = Gio.DBusNodeInfo.new_for_xml(SNI_XML).interfaces[0]
+        menu = Gio.DBusNodeInfo.new_for_xml(MENU_XML).interfaces[0]
+        register = getattr(self.bus, "register_object_with_closures2", None) or self.bus.register_object
+        register(self.SNI_PATH, sni, self._sni_call, self._sni_prop, None)
+        register(self.MENU_PATH, menu, self._menu_call, self._menu_prop, None)
+        Gio.bus_own_name_on_connection(self.bus, self.name, Gio.BusNameOwnerFlags.NONE,
+                                       self._name_acquired, None)
+        Gio.bus_watch_name_on_connection(self.bus, WATCHER, Gio.BusNameWatcherFlags.NONE,
+                                         self._watcher_appeared, self._watcher_vanished)
+
+    # ---- public
+
+    def set_state(self, icon, tooltip_title, tooltip_body, items):
+        if icon != self.icon:
+            self.icon = icon
+            self._emit(self.SNI_PATH, "org.kde.StatusNotifierItem", "NewIcon", None)
+        if (tooltip_title, tooltip_body) != self.tooltip:
+            self.tooltip = (tooltip_title, tooltip_body)
+            self._emit(self.SNI_PATH, "org.kde.StatusNotifierItem", "NewToolTip", None)
+        self.items = items
+        self.revision += 1
+        self._emit(self.MENU_PATH, "com.canonical.dbusmenu", "LayoutUpdated",
+                   GLib.Variant("(ui)", (self.revision, 0)))
+
+    # ---- registration
+
+    def _watcher_present(self):
+        try:
+            r = self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                                   "NameHasOwner", GLib.Variant("(s)", (WATCHER,)),
+                                   GLib.VariantType("(b)"), Gio.DBusCallFlags.NONE, 1000, None)
+            return r.unpack()[0]
+        except GLib.Error:
+            return False
+
+    def _register(self):
+        if not (self._owned and self.available):
+            return
+        self.bus.call(WATCHER, "/StatusNotifierWatcher", WATCHER, "RegisterStatusNotifierItem",
+                      GLib.Variant("(s)", (self.name,)), None, Gio.DBusCallFlags.NONE, 2000, None, None)
+
+    def _name_acquired(self, *_):
+        self._owned = True
+        self._register()
+
+    def _watcher_appeared(self, *_):
+        self.available = True
+        self._register()
+        self.on_availability(True)
+
+    def _watcher_vanished(self, *_):
+        self.available = False
+        self.on_availability(False)
+
+    def _emit(self, path, iface, signal, params):
+        try:
+            self.bus.emit_signal(None, path, iface, signal, params)
+        except GLib.Error:
+            pass
+
+    # ---- StatusNotifierItem
+
+    def _sni_prop(self, conn, sender, path, iface, name):
+        title, body = self.tooltip
+        return {
+            "Category": GLib.Variant("s", "Hardware"),
+            "Id": GLib.Variant("s", "webcamdroid"),
+            "Title": GLib.Variant("s", "WebCamDroid"),
+            "Status": GLib.Variant("s", "Active"),
+            "IconName": GLib.Variant("s", self.icon),
+            "IconThemePath": GLib.Variant("s", self.icon_dir),
+            "ToolTip": GLib.Variant("(sa(iiay)ss)", ("", [], title, body)),
+            "Menu": GLib.Variant("o", self.MENU_PATH),
+            "ItemIsMenu": GLib.Variant("b", False),
+        }.get(name)
+
+    def _sni_call(self, conn, sender, path, iface, method, params, invocation):
+        if method in ("Activate", "SecondaryActivate"):
+            GLib.idle_add(self.on_activate)
+        invocation.return_value(None)
+
+    # ---- dbusmenu
+
+    def _item_props(self, i):
+        item = self.items[i - 1]
+        if item is None:
+            return {"type": GLib.Variant("s", "separator")}
+        label, enabled, _ = item
+        return {"label": GLib.Variant("s", label), "enabled": GLib.Variant("b", enabled),
+                "visible": GLib.Variant("b", True)}
+
+    def _node(self, i):
+        if i == 0:
+            children = [self._node(n) for n in range(1, len(self.items) + 1)]
+            return GLib.Variant("(ia{sv}av)", (0, {"children-display": GLib.Variant("s", "submenu")},
+                                               children))
+        return GLib.Variant("(ia{sv}av)", (i, self._item_props(i), []))
+
+    def _valid(self, i):
+        return 1 <= i <= len(self.items)
+
+    def _menu_prop(self, conn, sender, path, iface, name):
+        return {
+            "Version": GLib.Variant("u", 3),
+            "TextDirection": GLib.Variant("s", "ltr"),
+            "Status": GLib.Variant("s", "normal"),
+            "IconThemePath": GLib.Variant("as", []),
+        }.get(name)
+
+    def _menu_call(self, conn, sender, path, iface, method, params, invocation):
+        args = params.unpack()
+        if method == "GetLayout":
+            parent = args[0] if args[0] == 0 or self._valid(args[0]) else 0
+            invocation.return_value(GLib.Variant.new_tuple(GLib.Variant("u", self.revision),
+                                                           self._node(parent)))
+        elif method == "GetGroupProperties":
+            ids = [i for i in (args[0] or range(1, len(self.items) + 1)) if self._valid(i)]
+            invocation.return_value(GLib.Variant("(a(ia{sv}))", ([(i, self._item_props(i)) for i in ids],)))
+        elif method == "GetProperty":
+            props = self._item_props(args[0]) if self._valid(args[0]) else {}
+            invocation.return_value(GLib.Variant("(v)", (props.get(args[1], GLib.Variant("s", "")),)))
+        elif method == "Event":
+            self._event(args[0], args[1])
+            invocation.return_value(None)
+        elif method == "EventGroup":
+            for (i, event, _data, _ts) in args[0]:
+                self._event(i, event)
+            invocation.return_value(GLib.Variant("(ai)", ([],)))
+        elif method == "AboutToShow":
+            invocation.return_value(GLib.Variant("(b)", (False,)))
+        elif method == "AboutToShowGroup":
+            invocation.return_value(GLib.Variant("(aiai)", ([], [])))
+        else:
+            invocation.return_value(None)
+
+    def _event(self, i, event):
+        if event == "clicked" and self._valid(i) and self.items[i - 1] is not None:
+            callback = self.items[i - 1][2]
+            if callback:
+                GLib.idle_add(lambda: callback() and False)
+
+
+# ---------------------------------------------------------------- client process
+
+class Client:
+    """Runs `webcamdroid --ui` and turns its output into callbacks on the GTK main loop."""
+
+    def __init__(self, on_message, on_preview, on_exit):
+        self.on_message = on_message
+        self.on_preview = on_preview
+        self.on_exit = on_exit
+        self.proc = None
+        self._preview_lock = threading.Lock()
+        self._pending_preview = None
+
+    @property
+    def running(self):
+        return self.proc is not None
+
+    def start(self, settings):
+        args = [client_path(), "--ui", "-s", settings["size"], "-f", str(settings["fps"])]
+        if settings["mode"] == "usb":
+            args.append("--usb")
+        elif settings["mode"] == "wifi":
+            args.append("--wifi")
+            if settings["host"].strip():
+                args.append(settings["host"].strip())
+        if settings["mirror"]:
+            args.append("--mirror")
+        if settings["rotate180"]:
+            args.append("--rotate180")
+        self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, bufsize=0)
+        threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+
+    def send(self, command):
+        if not self.proc:
+            return
+        try:
+            self.proc.stdin.write((command + "\n").encode())
+        except OSError:
+            pass
+
+    def stop(self):
+        proc, self.proc = self.proc, None
+        if not proc:
+            return
+        try:
+            proc.stdin.close()  # the client exits when its stdin closes
+        except OSError:
+            pass
+
+        def reap():
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        threading.Thread(target=reap, daemon=True).start()
+
+    def _read(self, proc):
+        out = proc.stdout
+        while True:
+            line = out.readline()
+            if not line:
+                break
+            text = line.decode("utf-8", "replace").rstrip("\n")
+            kind, _, rest = text.partition(" ")
+            if kind == "PREVIEW":
+                try:
+                    w, h = (int(v) for v in rest.split())
+                except ValueError:
+                    continue
+                data = self._read_exact(out, w * h * 3)
+                if data is None:
+                    break
+                # Keep only the newest frame; the UI picks it up when it is ready.
+                with self._preview_lock:
+                    first = self._pending_preview is None
+                    self._pending_preview = (w, h, data)
+                if first:
+                    GLib.idle_add(self._deliver_preview)
+            elif kind:
+                GLib.idle_add(self.on_message, kind, rest)
+        code = proc.wait()
+        GLib.idle_add(self._exited, proc, code)
+
+    @staticmethod
+    def _read_exact(f, n):
+        chunks, left = [], n
+        while left:
+            b = f.read(left)
+            if not b:
+                return None
+            chunks.append(b)
+            left -= len(b)
+        return b"".join(chunks)
+
+    def _deliver_preview(self):
+        with self._preview_lock:
+            frame, self._pending_preview = self._pending_preview, None
+        if frame and self.proc:
+            self.on_preview(*frame)
+        return False
+
+    def _exited(self, proc, code):
+        if proc is self.proc:  # unexpected exit (not via stop())
+            self.proc = None
+            self.on_exit(code)
+        return False
+
+
+# ---------------------------------------------------------------- window
+
+class Window(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="WebCamDroid")
+        self.set_default_size(1180, 720)
+        self.set_size_request(380, 500)
+        self.settings = load_settings()
+        self.client = Client(self._on_message, self._on_preview, self._on_client_exit)
+        self.last_log = ""
+        self.connected = False
+        self.via = ""
+
+        self.toasts = Adw.ToastOverlay()
+        view = Adw.ToolbarView()
+        self.toasts.set_child(view)
+        self.set_content(self.toasts)
+
+        # Header
+        header = Adw.HeaderBar()
+        self.title = Adw.WindowTitle(title="WebCamDroid", subtitle="Off")
+        header.set_title_widget(self.title)
+        menu = Gio.Menu()
+        menu.append("About WebCamDroid", "app.about")
+        menu.append("Quit", "app.quit")
+        menu_button = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
+                                     tooltip_text="Main Menu")
+        header.pack_end(menu_button)
+        view.add_top_bar(header)
+
+        # Setup banner
+        self.banner = Adw.Banner(button_label="Set Up…")
+        self.banner.connect("button-clicked", self._run_setup)
+        view.add_top_bar(self.banner)
+
+        # Body: preview column + settings column (stacked on narrow windows)
+        self.body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(self.body, f"set_margin_{side}")(24)
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroller.set_child(self.body)
+        view.set_content(scroller)
+
+        self.body.append(self._build_preview_column())
+        self.settings_column = self._build_settings_column()
+        self.body.append(self.settings_column)
+
+        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
+        bp.add_setter(self.body, "orientation", Gtk.Orientation.VERTICAL)
+        bp.add_setter(self.settings_column, "width-request", -1)
+        self.add_breakpoint(bp)
+
+        self.connect("close-request", self._on_close)
+        self._refresh_setup_banner()
+        self._update_ui()
+        self.refresh_background_rows()
+        if self.settings["start_on_open"] and virtual_camera_state() != "missing":
+            GLib.idle_add(self._start)
+
+    # ---- layout
+
+    def _build_preview_column(self):
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, hexpand=True)
+
+        self.card = Gtk.Overlay(css_classes=["card", "preview-card"], overflow=Gtk.Overflow.HIDDEN)
+        frame = Gtk.AspectFrame(ratio=16 / 9, obey_child=False, child=self.card, vexpand=True)
+        frame.set_size_request(-1, 300)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.page_off = Adw.StatusPage(
+            icon_name="camera-web-symbolic", title="Camera Is Off",
+            description="Open WebCamDroid on your phone, then press Start.")
+        self.page_off.add_css_class("compact")
+        self.stack.add_named(self.page_off, "off")
+
+        waiting = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
+                          valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
+        # Adw.Spinner needs libadwaita 1.6; Ubuntu 24.04 has 1.5.
+        if hasattr(Adw, "Spinner"):
+            spinner = Adw.Spinner(width_request=40, height_request=40)
+        else:
+            spinner = Gtk.Spinner(spinning=True, width_request=32, height_request=32)
+        waiting.append(spinner)
+        self.waiting_title = Gtk.Label(css_classes=["title-3"], wrap=True, justify=Gtk.Justification.CENTER)
+        self.waiting_hint = Gtk.Label(css_classes=["hint"], wrap=True, justify=Gtk.Justification.CENTER,
+                                      max_width_chars=48)
+        waiting.append(self.waiting_title)
+        waiting.append(self.waiting_hint)
+        self.stack.add_named(waiting, "waiting")
+
+        self.picture = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, can_shrink=True)
+        self.stack.add_named(self.picture, "live")
+        self.card.set_child(self.stack)
+
+        self.live_pill = Gtk.Label(css_classes=["osd-pill"], halign=Gtk.Align.START,
+                                   valign=Gtk.Align.START, margin_top=12, margin_start=12, use_markup=True)
+        self.stats_pill = Gtk.Label(css_classes=["osd-pill"], halign=Gtk.Align.END,
+                                    valign=Gtk.Align.END, margin_bottom=12, margin_end=12)
+        self.card.add_overlay(self.live_pill)
+        self.card.add_overlay(self.stats_pill)
+        col.append(frame)
+
+        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        self.start_button = Gtk.Button(css_classes=["pill"], width_request=180)
+        self.start_button.connect("clicked", lambda *_: self._stop() if self.client.running else self._start())
+        self.switch_button = Gtk.Button(css_classes=["pill"])
+        self.switch_button.set_child(Adw.ButtonContent(icon_name="camera-switch-symbolic",
+                                                       label="Switch Camera"))
+        self.switch_button.set_tooltip_text("Switch between the phone's front and back camera")
+        self.switch_button.connect("clicked", lambda *_: self.client.send("SWITCH"))
+        buttons.append(self.start_button)
+        buttons.append(self.switch_button)
+        col.append(buttons)
+
+        hint = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, css_classes=["hint"], use_markup=True,
+                         label="In Teams, Zoom or Meet, choose the camera named <b>WebCamDroid</b>.")
+        col.append(hint)
+        return col
+
+    def _build_settings_column(self):
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, width_request=360)
+
+        conn = Adw.PreferencesGroup(title="Connection")
+        self.mode_row = Adw.ComboRow(title="Connect Using",
+                                     model=Gtk.StringList.new([m[1] for m in MODES]))
+        self.mode_row.set_selected([m[0] for m in MODES].index(self.settings["mode"]))
+        self.mode_row.connect("notify::selected", self._on_mode_changed)
+        conn.add(self.mode_row)
+        self.host_row = Adw.EntryRow(title="Phone IP Address (optional)", text=self.settings["host"],
+                                     show_apply_button=True)
+        self.host_row.connect("apply", self._on_host_applied)
+        conn.add(self.host_row)
+        col.append(conn)
+
+        video = Adw.PreferencesGroup(title="Video")
+        self.size_row = Adw.ComboRow(title="Resolution", model=Gtk.StringList.new([s[1] for s in SIZES]))
+        self.size_row.set_selected(self._index(SIZES, self.settings["size"], 1))
+        self.size_row.connect("notify::selected", self._on_video_changed)
+        video.add(self.size_row)
+        self.fps_row = Adw.ComboRow(title="Frame Rate", model=Gtk.StringList.new([r[1] for r in RATES]))
+        self.fps_row.set_selected(self._index(RATES, self.settings["fps"], 2))
+        self.fps_row.connect("notify::selected", self._on_video_changed)
+        video.add(self.fps_row)
+        self.mirror_row = Adw.SwitchRow(title="Mirror", subtitle="Flip the picture left to right",
+                                        active=self.settings["mirror"])
+        self.mirror_row.connect("notify::active", self._on_flip_changed)
+        video.add(self.mirror_row)
+        self.rotate_row = Adw.SwitchRow(title="Upside Down", subtitle="For a phone mounted upside down",
+                                        active=self.settings["rotate180"])
+        self.rotate_row.connect("notify::active", self._on_flip_changed)
+        video.add(self.rotate_row)
+        col.append(video)
+
+        general = Adw.PreferencesGroup(title="Background")
+        self.background_row = Adw.SwitchRow(title="Keep Running When Closed",
+                                            active=self.settings["run_in_background"])
+        self.background_row.connect("notify::active", self._on_background_changed)
+        general.add(self.background_row)
+        self.login_row = Adw.SwitchRow(title="Start at Login", subtitle="Starts in the top bar, without a window",
+                                       active=self.settings["start_at_login"])
+        self.login_row.connect("notify::active", self._on_login_changed)
+        general.add(self.login_row)
+        self.autostart_row = Adw.SwitchRow(title="Start Camera When App Opens",
+                                           active=self.settings["start_on_open"])
+        self.autostart_row.connect("notify::active", self._on_autostart_changed)
+        general.add(self.autostart_row)
+        col.append(general)
+        return col
+
+    @staticmethod
+    def _index(options, value, default):
+        keys = [o[0] for o in options]
+        return keys.index(value) if value in keys else default
+
+    # ---- settings handlers
+
+    def _save(self):
+        save_settings(self.settings)
+
+    def _on_mode_changed(self, row, _):
+        self.settings["mode"] = MODES[row.get_selected()][0]
+        self._save()
+        self._update_ui()
+        self._restart_if_running()
+
+    def _on_host_applied(self, row):
+        self.settings["host"] = row.get_text().strip()
+        self._save()
+        self._restart_if_running()
+
+    def _on_video_changed(self, *_):
+        self.settings["size"] = SIZES[self.size_row.get_selected()][0]
+        self.settings["fps"] = RATES[self.fps_row.get_selected()][0]
+        self._save()
+
+    def _on_flip_changed(self, *_):
+        self.settings["mirror"] = self.mirror_row.get_active()
+        self.settings["rotate180"] = self.rotate_row.get_active()
+        self._save()
+        # Applied live; no restart, so apps using the camera are not disturbed.
+        self.client.send(f"MIRROR {int(self.settings['mirror'])}")
+        self.client.send(f"ROTATE {int(self.settings['rotate180'])}")
+
+    def _on_autostart_changed(self, row, _):
+        self.settings["start_on_open"] = row.get_active()
+        self._save()
+
+    def _on_background_changed(self, row, _):
+        self.settings["run_in_background"] = row.get_active()
+        self._save()
+
+    def _on_login_changed(self, row, _):
+        if not set_start_at_login(row.get_active()):
+            self._toast("Could not change the login item.")
+        self.settings["start_at_login"] = row.get_active()
+        self._save()
+
+    def refresh_background_rows(self):
+        tray = self.get_application().tray_available()
+        self.background_row.set_sensitive(tray)
+        self.background_row.set_subtitle(
+            "The camera stays on; reopen from the top bar"
+            if tray else "Needs top bar icon support (AppIndicator)")
+        self.login_row.set_sensitive(tray or self.settings["start_at_login"])
+
+    # ---- start / stop
+
+    def _start(self):
+        if self.client.running:
+            return False
+        if not client_path():
+            self._toast("The webcamdroid program was not found next to this app or in PATH.")
+            return False
+        if virtual_camera_state() == "missing":
+            self._refresh_setup_banner()
+            self._toast("Set up the virtual camera first.")
+            return False
+        self.connected = False
+        self.last_log = ""
+        self.client.start(self.settings)
+        self._set_waiting(self._waiting_text_for(None))
+        self._update_ui()
+        return False
+
+    def _stop(self):
+        self.client.stop()
+        self.connected = False
+        self._update_ui()
+
+    def toggle_camera(self):
+        self._stop() if self.client.running else self._start()
+
+    def switch_camera(self):
+        self.client.send("SWITCH")
+
+    def status_text(self):
+        if not self.client.running:
+            return "Camera off"
+        if self.connected:
+            return f"Live via {self.via.split(' ')[0]}"
+        return "Looking for your phone…"
+
+    def _restart_if_running(self):
+        if self.client.running:
+            self.client.stop()
+            GLib.timeout_add(300, self._start)
+
+    # ---- client callbacks
+
+    def _waiting_text_for(self, state):
+        mode, host = self.settings["mode"], self.settings["host"].strip()
+        if state == "waiting-usb" or (state is None and mode == "usb"):
+            return ("Waiting for Your Phone on USB",
+                    "Connect the phone with a USB cable, enable USB debugging and allow this computer.")
+        if state == "waiting-ip" or (state is None and mode == "wifi" and host):
+            return (f"Connecting to {host}…", "Open WebCamDroid on your phone.")
+        if state == "phone-stopped":
+            return ("Stopped on the Phone",
+                    "WebCamDroid was stopped on the phone. Open it there to continue.")
+        if state == "disconnected":
+            return ("Phone Disconnected", "Reconnecting automatically. Video apps keep the camera open.")
+        return ("Looking for Your Phone…",
+                "Open WebCamDroid on your phone. Plug it in with USB, or use the same Wi‑Fi network.")
+
+    def _set_waiting(self, text):
+        self.waiting_title.set_label(text[0])
+        self.waiting_hint.set_label(text[1])
+
+    def _on_message(self, kind, rest):
+        if kind == "LOG":
+            self.last_log = rest
+        elif kind == "STATE":
+            state, _, detail = rest.partition(" ")
+            if state == "connected":
+                self.connected = True
+                self.via = detail
+            else:
+                self.connected = False
+                self._set_waiting(self._waiting_text_for(state))
+            self._update_ui()
+        elif kind == "STATS":
+            try:
+                fps, mbps, w, h = rest.split()
+                self.stats_pill.set_label(f"{float(fps):.0f} fps · {float(mbps):.1f} Mbit/s · {w}×{h}")
+                self.stats_pill.set_visible(self.connected)
+            except ValueError:
+                pass
+        elif kind == "ERROR":
+            what, _, text = rest.partition(" ")
+            if what == "nodevice":
+                self._refresh_setup_banner()
+            self._toast(text[:1].upper() + text[1:] if text else "Error")
+        return False
+
+    def _on_preview(self, w, h, data):
+        tex = Gdk.MemoryTexture.new(w, h, Gdk.MemoryFormat.R8G8B8, GLib.Bytes.new(data), w * 3)
+        self.picture.set_paintable(tex)
+        if self.connected and self.stack.get_visible_child_name() != "live":
+            self._update_ui()
+
+    def _on_client_exit(self, code):
+        self.connected = False
+        self._update_ui()
+        if code not in (0, None):
+            self._toast("Camera stopped" + (f": {self.last_log}" if self.last_log else "."))
+
+    # ---- view state
+
+    def _update_ui(self):
+        running = self.client.running
+        live = running and self.connected
+
+        if not running:
+            self.stack.set_visible_child_name("off")
+            self.title.set_subtitle("Off")
+        elif live:
+            self.stack.set_visible_child_name("live")
+            self.title.set_subtitle(f"Live via {self.via.split(' ')[0]}")
+        else:
+            self.stack.set_visible_child_name("waiting")
+            self.title.set_subtitle("Connecting…")
+
+        if live:
+            self.card.add_css_class("live")
+            via = GLib.markup_escape_text(self.via)
+            self.live_pill.set_markup(f'<span foreground="#ff5c5c">●</span> LIVE · {via}')
+        else:
+            self.card.remove_css_class("live")
+            self.stats_pill.set_label("")
+        self.live_pill.set_visible(live)
+        self.stats_pill.set_visible(live and bool(self.stats_pill.get_label()))
+
+        self.start_button.set_label("Stop" if running else "Start")
+        for cls in ("suggested-action", "destructive-action"):
+            self.start_button.remove_css_class(cls)
+        self.start_button.add_css_class("destructive-action" if running else "suggested-action")
+        self.start_button.set_sensitive(running or virtual_camera_state() != "missing")
+        self.switch_button.set_sensitive(live)
+
+        self.host_row.set_visible(self.settings["mode"] == "wifi")
+        # Changing the format under an app that is using the camera would break its picture.
+        locked = "Stop the camera to change" if running else None
+        for row in (self.size_row, self.fps_row):
+            row.set_sensitive(not running)
+            row.set_subtitle(locked or "")
+        self.get_application().update_tray()
+
+    # ---- setup
+
+    def _refresh_setup_banner(self):
+        state = virtual_camera_state()
+        if state == "missing":
+            self.banner.set_title("The virtual camera isn't set up yet")
+        elif state == "outdated":
+            self.banner.set_title("Finish setting up the virtual camera so all apps can find it")
+        self.banner.set_revealed(state != "ok")
+        if hasattr(self, "start_button"):
+            self._update_ui()
+
+    def _run_setup(self, *_):
+        script = setup_path()
+        if not script:
+            self._toast("setup.sh was not found.")
+            return
+        self.banner.set_sensitive(False)
+
+        def work():
+            try:
+                r = subprocess.run(["pkexec", os.path.realpath(script)], capture_output=True, text=True)
+                ok, err = r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()
+            except OSError as e:
+                ok, err = False, [str(e)]
+            GLib.idle_add(done, ok, err[-1] if err else "")
+
+        def done(ok, last):
+            self.banner.set_sensitive(True)
+            self._refresh_setup_banner()
+            if ok:
+                self._toast("Virtual camera is ready.")
+            elif last and "dismissed" not in last.lower() and "not authorized" not in last.lower():
+                self._toast(f"Setup failed: {last}")
+            return False
+
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---- misc
+
+    def _toast(self, text):
+        self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=5))
+
+    def _on_close(self, *_):
+        app = self.get_application()
+        if self.settings["run_in_background"] and app.tray_available():
+            self.set_visible(False)  # keep running; the top bar icon brings the window back
+            if not self.settings["background_hint_shown"]:
+                self.settings["background_hint_shown"] = True
+                self._save()
+                n = Gio.Notification.new("WebCamDroid is still running")
+                n.set_body("Use the camera icon in the top bar to open it again or to quit.")
+                app.send_notification("background", n)
+            return True
+        self.client.stop()
+        return False
+
+    def quit(self):
+        self.client.stop()
+        self.destroy()
+
+
+class App(Adw.Application):
+    def __init__(self, background=False):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        GLib.set_application_name("WebCamDroid")
+        self.window = None
+        self.tray = None
+        self.background = background  # started at login: stay in the top bar
+
+    def tray_available(self):
+        return bool(self.tray and self.tray.available)
+
+    def show_window(self):
+        if self.window:
+            self.window.present()
+
+    def update_tray(self):
+        if not (self.tray and self.window):
+            return
+        w = self.window
+        running, live = w.client.running, w.client.running and w.connected
+        status = w.status_text()
+        self.tray.set_state(
+            APP_ID + ("-live-symbolic" if live else "-off-symbolic"),
+            "WebCamDroid", status,
+            [
+                (status, False, None),
+                None,
+                ("Show WebCamDroid", True, self.show_window),
+                ("Stop Camera" if running else "Start Camera", True, w.toggle_camera),
+                ("Switch Camera", live, w.switch_camera),
+                None,
+                ("Quit", True, self.quit_app),
+            ])
+
+    def quit_app(self):
+        if self.window:
+            self.window.quit()
+        self.quit()
+
+    def _tray_availability(self, available):
+        if self.window:
+            self.window.refresh_background_rows()
+            # Never leave a hidden window with no way back to it.
+            if not available and not self.window.get_visible():
+                self.window.present()
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # Find the icon when running from the source tree.
+        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(
+            os.path.join(HERE, "data", "icons"))
+        Gtk.Window.set_default_icon_name(APP_ID)
+        try:
+            self.tray = Tray(self.show_window, self._tray_availability)
+        except GLib.Error:
+            self.tray = None  # no session bus: run without a top bar icon
+
+        about = Gio.SimpleAction.new("about", None)
+        about.connect("activate", self._about)
+        self.add_action(about)
+        quit_action = Gio.SimpleAction.new("quit", None)
+        quit_action.connect("activate", lambda *_: self.quit_app())
+        self.add_action(quit_action)
+        self.set_accels_for_action("app.quit", ["<Control>q"])
+
+    def do_activate(self):
+        first = self.window is None
+        if first:
+            self.window = Window(self)
+            self.update_tray()
+            shot = os.environ.get("WEBCAMDROID_SCREENSHOT")  # developer aid: save a PNG of the window
+            if shot:
+                GLib.timeout_add(int(os.environ.get("WEBCAMDROID_SCREENSHOT_DELAY", "4000")),
+                                 self._screenshot, shot)
+        if first and self.background and self.tray_available():
+            return  # started at login: only the top bar icon; the hidden window keeps the app alive
+        self.window.present()
+
+    def _screenshot(self, path):
+        widget = self.window
+        w, h = widget.get_width(), widget.get_height()
+        snap = Gtk.Snapshot()
+        Gtk.WidgetPaintable.new(widget).snapshot(snap, w, h)
+        node = snap.to_node()
+        if node:
+            self.window.get_renderer().render_texture(node, None).save_to_png(path)
+        return False
+
+    def _about(self, *_):
+        dialog = Adw.AboutDialog(
+            application_name="WebCamDroid", application_icon=APP_ID, version=VERSION,
+            comments="Use your Android phone as a webcam over USB or Wi‑Fi.")
+        dialog.present(self.window)
+
+
+if __name__ == "__main__":
+    argv = [a for a in sys.argv if a != "--background"]
+    sys.exit(App(background=len(argv) != len(sys.argv)).run(argv))

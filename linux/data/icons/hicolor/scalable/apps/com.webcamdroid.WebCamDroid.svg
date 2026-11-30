@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Glyph: Material Symbols "linked_camera" (Apache License 2.0, Google),
+       https://github.com/google/material-design-icons -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2196f3"/>
+      <stop offset="1" stop-color="#1976d2"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#bg)"/>
+  <g transform="translate(25.6 28.8) scale(3.2)" fill="#ffffff">
+    <path d="M12,13Zm8.65-6q0-1.950-1.350-3.300T16,2.350V1q2.5,0 4.250,1.750T22,7H20.650ZM18,7q0-0.820-0.590-1.410T16,5V3.650q1.380,0 2.340,0.980T19.350,7H18ZM4,21q-0.820,0-1.410-0.590T2,19V7Q2,6.180 2.590,5.590T4,5H7.150L9,3h6V5H9.880L8.050,7H4V19H20V8h2V19q0,0.820-0.590,1.410T20,21H4Zm8-3.500q1.880,0 3.190-1.310T16.500,13T15.190,9.810T12,8.500T8.810,9.810T7.500,13t1.310,3.190T12,17.500Zm0-2q-1.050,0-1.770-0.720T9.500,13t0.730-1.780T12,10.500t1.780,0.720T14.500,13t-0.720,1.780T12,15.500Z"/>
+  </g>
+</svg>

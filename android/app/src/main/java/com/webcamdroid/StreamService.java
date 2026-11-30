@@ -219,7 +219,8 @@ public class StreamService extends Service implements FrameServer.Listener, Came
 
     @Override
     public void onSwitchCamera() {
-        camera.switchCamera();
+        // Switch requested by the desktop: refresh the notification's camera name too.
+        switchCamera();
     }
 
     // ---- CameraStreamer.Callback (camera thread)

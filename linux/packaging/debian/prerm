@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops running WebCamDroid programs before removal so the camera can be unloaded.
+set -e
+if [ "$1" = "remove" ]; then
+    pkill -f /usr/bin/webcamdroid-gui 2>/dev/null || true
+    pkill -x webcamdroid 2>/dev/null || true
+fi
+exit 0

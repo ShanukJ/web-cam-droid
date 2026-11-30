@@ -1,0 +1,20 @@
+#!/bin/sh
+# Loads the WebCamDroid virtual camera right after installing (no reboot needed).
+# The config itself is in /usr/lib/{modprobe.d,modules-load.d,udev/rules.d}.
+set -e
+if [ "$1" = "configure" ]; then
+    udevadm control --reload 2>/dev/null || true
+    if ! modinfo v4l2loopback >/dev/null 2>&1; then
+        echo "WebCamDroid: the v4l2loopback kernel module is not available for this kernel."
+        echo "WebCamDroid: install it with  sudo apt install v4l2loopback-dkms  then reboot."
+    elif [ ! -d /sys/module/v4l2loopback ]; then
+        modprobe v4l2loopback || true
+    elif ! grep -qx WebCamDroid /sys/devices/virtual/video4linux/*/name 2>/dev/null; then
+        # Loaded by something else (e.g. OBS) without our device: reload with our options.
+        if ! { modprobe -r v4l2loopback 2>/dev/null && modprobe v4l2loopback; }; then
+            echo "WebCamDroid: v4l2loopback is in use by another program; the WebCamDroid camera appears after a reboot."
+        fi
+    fi
+    udevadm trigger --action=change --subsystem-match=video4linux 2>/dev/null || true
+fi
+exit 0

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Unloads the WebCamDroid virtual camera after removal (not on upgrade).
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    if grep -qx WebCamDroid /sys/devices/virtual/video4linux/*/name 2>/dev/null; then
+        modprobe -r v4l2loopback 2>/dev/null || true
+    fi
+    udevadm control --reload 2>/dev/null || true
+fi
+exit 0

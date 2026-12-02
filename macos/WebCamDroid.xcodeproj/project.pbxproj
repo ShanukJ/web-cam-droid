@@ -1,0 +1,494 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		031676F98CBF8DF5A1925C66 /* WebCamDroidApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CCB7F5F1E99707C67105F8E /* WebCamDroidApp.swift */; };
+		31BCDCE8963B7703C88D978E /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB1680F27118EF2826D9194 /* AppModel.swift */; };
+		396363FADA7240E4A41D2F2A /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DE4537ECBB37FF08DCD653 /* main.swift */; };
+		9537E0EC576F5C20316747B7 /* ExtensionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0816A7BB94A7122668FC6158 /* ExtensionProvider.swift */; };
+		9D8AEF80DF0F83D1C681FA31 /* ExtensionInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66F64B421228D9E004836B1D /* ExtensionInstaller.swift */; };
+		C285DF71D5015DAE6F8B0A67 /* FramePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52821611816629E72936606 /* FramePipeline.swift */; };
+		E3FF267AFA5D0691310AFA11 /* WebCamDroidCore in Frameworks */ = {isa = PBXBuildFile; productRef = F734A0C5C9F433848287BF2E /* WebCamDroidCore */; };
+		E5C435F3CE969CCE0CEFC83C /* CameraExtension.systemextension in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 279632AEEDECB5BE14E80334 /* CameraExtension.systemextension */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F977C15BD3509835EBDC0A67 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD412B05952A680191215E22 /* ContentView.swift */; };
+		FF6AEF06DDA0425D3B55C40D /* CameraSink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A1C26A52A49255E95F8753 /* CameraSink.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2516350CB3344560F95EBFEA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3C43EDE2BF4E2ED08EFF252C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2968508EDBBD0FF5AE4273F8;
+			remoteInfo = CameraExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		55EAF26124D53EE1CBB6F390 /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/SystemExtensions;
+			dstSubfolderSpec = 1;
+			files = (
+				E5C435F3CE969CCE0CEFC83C /* CameraExtension.systemextension in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0816A7BB94A7122668FC6158 /* ExtensionProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionProvider.swift; sourceTree = "<group>"; };
+		09DE4537ECBB37FF08DCD653 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		279632AEEDECB5BE14E80334 /* CameraExtension.systemextension */ = {isa = PBXFileReference; explicitFileType = "wrapper.system-extension"; includeInIndex = 0; path = CameraExtension.systemextension; sourceTree = BUILT_PRODUCTS_DIR; };
+		5F137006509CD893C2921404 /* macos */ = {isa = PBXFileReference; lastKnownFileType = folder; name = macos; path = .; sourceTree = SOURCE_ROOT; };
+		66F64B421228D9E004836B1D /* ExtensionInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionInstaller.swift; sourceTree = "<group>"; };
+		9CCB7F5F1E99707C67105F8E /* WebCamDroidApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebCamDroidApp.swift; sourceTree = "<group>"; };
+		BBB1680F27118EF2826D9194 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		CD412B05952A680191215E22 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		D0A1C26A52A49255E95F8753 /* CameraSink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSink.swift; sourceTree = "<group>"; };
+		D3330700FA67CE4323A9C372 /* WebCamDroid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WebCamDroid.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E52821611816629E72936606 /* FramePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FramePipeline.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3D00895DB0E616774012EE83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E3FF267AFA5D0691310AFA11 /* WebCamDroidCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		34EC87B5BD1A6A25C1FD00EA /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				5F137006509CD893C2921404 /* macos */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		80571251061F0C75AAB5EED9 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				86886572EC33DFBB03B63727 /* WebCamDroid */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		86886572EC33DFBB03B63727 /* WebCamDroid */ = {
+			isa = PBXGroup;
+			children = (
+				BBB1680F27118EF2826D9194 /* AppModel.swift */,
+				D0A1C26A52A49255E95F8753 /* CameraSink.swift */,
+				CD412B05952A680191215E22 /* ContentView.swift */,
+				66F64B421228D9E004836B1D /* ExtensionInstaller.swift */,
+				E52821611816629E72936606 /* FramePipeline.swift */,
+				9CCB7F5F1E99707C67105F8E /* WebCamDroidApp.swift */,
+			);
+			path = WebCamDroid;
+			sourceTree = "<group>";
+		};
+		8C7D15923D06423A29FD4C7C = {
+			isa = PBXGroup;
+			children = (
+				A65156481DB0F26033A49196 /* CameraExtension */,
+				34EC87B5BD1A6A25C1FD00EA /* Packages */,
+				80571251061F0C75AAB5EED9 /* Sources */,
+				FEF7FB46E84DCAA3112D6FF7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A65156481DB0F26033A49196 /* CameraExtension */ = {
+			isa = PBXGroup;
+			children = (
+				0816A7BB94A7122668FC6158 /* ExtensionProvider.swift */,
+				09DE4537ECBB37FF08DCD653 /* main.swift */,
+			);
+			path = CameraExtension;
+			sourceTree = "<group>";
+		};
+		FEF7FB46E84DCAA3112D6FF7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				279632AEEDECB5BE14E80334 /* CameraExtension.systemextension */,
+				D3330700FA67CE4323A9C372 /* WebCamDroid.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2968508EDBBD0FF5AE4273F8 /* CameraExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F65BE40109920F5626AD1F93 /* Build configuration list for PBXNativeTarget "CameraExtension" */;
+			buildPhases = (
+				89182C50BC06C8EF3C8A03C6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CameraExtension;
+			packageProductDependencies = (
+			);
+			productName = CameraExtension;
+			productReference = 279632AEEDECB5BE14E80334 /* CameraExtension.systemextension */;
+			productType = "com.apple.product-type.system-extension";
+		};
+		6368DC516CA59A8DC7057A43 /* WebCamDroid */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB5896F3FE98EF57B94A2738 /* Build configuration list for PBXNativeTarget "WebCamDroid" */;
+			buildPhases = (
+				550A3A5F6BF891B397A0A85C /* Sources */,
+				3D00895DB0E616774012EE83 /* Frameworks */,
+				55EAF26124D53EE1CBB6F390 /* Embed Dependencies */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7DFF32C018F6E2BBDCC9C4A0 /* PBXTargetDependency */,
+			);
+			name = WebCamDroid;
+			packageProductDependencies = (
+				F734A0C5C9F433848287BF2E /* WebCamDroidCore */,
+			);
+			productName = WebCamDroid;
+			productReference = D3330700FA67CE4323A9C372 /* WebCamDroid.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3C43EDE2BF4E2ED08EFF252C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2968508EDBBD0FF5AE4273F8 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					6368DC516CA59A8DC7057A43 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 9595339447416F024CB44EDF /* Build configuration list for PBXProject "WebCamDroid" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8C7D15923D06423A29FD4C7C;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				47C76BB0CCE19811B89DD782 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FEF7FB46E84DCAA3112D6FF7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6368DC516CA59A8DC7057A43 /* WebCamDroid */,
+				2968508EDBBD0FF5AE4273F8 /* CameraExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		550A3A5F6BF891B397A0A85C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				31BCDCE8963B7703C88D978E /* AppModel.swift in Sources */,
+				FF6AEF06DDA0425D3B55C40D /* CameraSink.swift in Sources */,
+				F977C15BD3509835EBDC0A67 /* ContentView.swift in Sources */,
+				9D8AEF80DF0F83D1C681FA31 /* ExtensionInstaller.swift in Sources */,
+				C285DF71D5015DAE6F8B0A67 /* FramePipeline.swift in Sources */,
+				031676F98CBF8DF5A1925C66 /* WebCamDroidApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		89182C50BC06C8EF3C8A03C6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9537E0EC576F5C20316747B7 /* ExtensionProvider.swift in Sources */,
+				396363FADA7240E4A41D2F2A /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7DFF32C018F6E2BBDCC9C4A0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2968508EDBBD0FF5AE4273F8 /* CameraExtension */;
+			targetProxy = 2516350CB3344560F95EBFEA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01EDCAFE6FE5B92C19526206 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 3;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		3D1804EE28D942151B4EF5D0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.webcamdroid.WebCamDroid;
+				PRODUCT_NAME = WebCamDroid;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		6FA795B452A0DED3E5013D00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 3;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0.2;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AD6F0DAE466DD3BCCAA2B0A2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/App.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.webcamdroid.WebCamDroid;
+				PRODUCT_NAME = WebCamDroid;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		CF8C26D6BC957C51B7FC9956 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/CameraExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/CameraExtension-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.webcamdroid.WebCamDroid.CameraExtension;
+				PRODUCT_NAME = com.webcamdroid.WebCamDroid.CameraExtension;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		E2BB52B607B3760B1B717E33 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/CameraExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/CameraExtension-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.webcamdroid.WebCamDroid.CameraExtension;
+				PRODUCT_NAME = com.webcamdroid.WebCamDroid.CameraExtension;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9595339447416F024CB44EDF /* Build configuration list for PBXProject "WebCamDroid" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FA795B452A0DED3E5013D00 /* Debug */,
+				01EDCAFE6FE5B92C19526206 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F65BE40109920F5626AD1F93 /* Build configuration list for PBXNativeTarget "CameraExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF8C26D6BC957C51B7FC9956 /* Debug */,
+				E2BB52B607B3760B1B717E33 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FB5896F3FE98EF57B94A2738 /* Build configuration list for PBXNativeTarget "WebCamDroid" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD6F0DAE466DD3BCCAA2B0A2 /* Debug */,
+				3D1804EE28D942151B4EF5D0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		47C76BB0CCE19811B89DD782 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		F734A0C5C9F433848287BF2E /* WebCamDroidCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WebCamDroidCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 3C43EDE2BF4E2ED08EFF252C /* Project object */;
+}

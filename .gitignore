@@ -13,3 +13,9 @@ __pycache__/
 *.jks
 *.keystore
 *.p12
+# macOS
+macos/.build/
+macos/dist/
+.swiftpm/
+.DS_Store
+xcuserdata/

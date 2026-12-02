@@ -1,0 +1,60 @@
+# Xcode project for the macOS app and its Camera Extension.
+# Regenerate WebCamDroid.xcodeproj after editing:  xcodegen generate
+# The connection code lives in the Swift package next to this file (WebCamDroidCore).
+name: WebCamDroid
+options:
+  bundleIdPrefix: com.webcamdroid
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.2"
+    CURRENT_PROJECT_VERSION: "3"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    # Your team, from the command line or Xcode (build-app.sh detects it from your signing certificate).
+    DEVELOPMENT_TEAM: ""
+packages:
+  WebCamDroidCore:
+    path: .
+targets:
+  WebCamDroid:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/WebCamDroid
+    dependencies:
+      - package: WebCamDroidCore
+      - target: CameraExtension
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Library/SystemExtensions
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.webcamdroid.WebCamDroid
+        PRODUCT_NAME: WebCamDroid
+        INFOPLIST_FILE: Config/App-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/App.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+  CameraExtension:
+    type: system-extension
+    platform: macOS
+    sources:
+      - CameraExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.webcamdroid.WebCamDroid.CameraExtension
+        PRODUCT_NAME: com.webcamdroid.WebCamDroid.CameraExtension
+        INFOPLIST_FILE: Config/CameraExtension-Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/CameraExtension.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+schemes:
+  WebCamDroid:
+    build:
+      targets:
+        WebCamDroid: all

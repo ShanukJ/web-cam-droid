@@ -218,6 +218,7 @@ linux/     Ubuntu client (C, libc only)
   uninstall.sh            removes everything install.sh set up
   setup.sh                creates the v4l2loopback device
   data/                   app icon and launcher entry
+macos/     macOS client (Swift/SwiftUI app + Camera Extension, see macos/README.md)
 PROTOCOL.md               wire protocol shared by all desktop clients
 ```
 
@@ -232,6 +233,10 @@ The phone side stays the same. Each new desktop client needs to:
    - **Windows 11:** a Media Foundation virtual camera (`MFCreateVirtualCamera`).
      Windows 10 needs a DirectShow source filter.
    - **macOS 12.3+:** a CoreMediaIO Camera Extension (System Extension).
+
+A macOS client is in [macos/](macos/): a SwiftUI app that connects over USB or
+Wi‑Fi and feeds a Camera Extension named **WebCamDroid**. See
+[macos/README.md](macos/README.md).
 
 ## Contributing
 

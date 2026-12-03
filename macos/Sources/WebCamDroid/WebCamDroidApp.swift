@@ -2,8 +2,6 @@ import AppKit
 import SwiftUI
 import WebCamDroidCore
 
-let appVersion = "1.0.2"
-
 @main
 struct WebCamDroidApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate

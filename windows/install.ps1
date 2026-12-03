@@ -1,19 +1,25 @@
 <#
 .SYNOPSIS
     Installs WebCamDroid for all users: copies it to Program Files, registers
-    the virtual camera, allows phone discovery through the firewall and adds
-    a Start menu shortcut. Asks for administrator rights.
+    the virtual camera, allows phone discovery through the firewall (unless
+    -NoFirewall is given) and adds a Start menu shortcut. Asks for
+    administrator rights.
 
 .DESCRIPTION
     Run it from the folder build.ps1 creates (windows\dist), or from the
     windows folder after building. Remove everything again with uninstall.ps1.
 #>
-param([string] $Source = $PSScriptRoot)
+param(
+    [string] $Source = $PSScriptRoot,
+    # Don't add the firewall rule for Wi-Fi discovery (then enter the phone's IP in the app).
+    [switch] $NoFirewall
+)
 $ErrorActionPreference = 'Stop'
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Source `"$Source`""
+    if ($NoFirewall) { $argList += ' -NoFirewall' }
     $p = Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -Wait -PassThru
     exit $p.ExitCode
 }
@@ -73,9 +79,11 @@ if ($dll32 -and (Test-Path "$env:SystemRoot\SysWOW64\regsvr32.exe")) {
 # Wi-Fi discovery: the phone broadcasts on UDP 8766.
 $rule = 'WebCamDroid (phone discovery)'
 Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName $rule -Description 'Lets WebCamDroid find your phone on the local network.' `
-    -Direction Inbound -Action Allow -Program "$dir\WebCamDroid.exe" -Protocol UDP -LocalPort 8766 `
-    -Profile Any | Out-Null
+if (-not $NoFirewall) {
+    New-NetFirewallRule -DisplayName $rule -Description 'Lets WebCamDroid find your phone on the local network.' `
+        -Direction Inbound -Action Allow -Program "$dir\WebCamDroid.exe" -Protocol UDP -LocalPort 8766 `
+        -Profile Any | Out-Null
+}
 
 # Start menu shortcut, for all users.
 $lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\WebCamDroid.lnk'

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleName</key>
+	<string>WebCamDroid</string>
+	<key>CFBundleDisplayName</key>
+	<string>WebCamDroid</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.video</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>WebCamDroid finds your phone on the local network and receives its camera picture over Wi‑Fi.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>WebCamDroid sends your phone’s picture to the WebCamDroid virtual camera.</string>
+	<key>NSSystemExtensionUsageDescription</key>
+	<string>The WebCamDroid camera extension lets other apps use your phone as a camera.</string>
+</dict>
+</plist>

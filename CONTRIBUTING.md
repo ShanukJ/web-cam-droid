@@ -8,11 +8,13 @@ improvements are all welcome. By taking part you agree to follow the
 
 - **No third-party dependencies.** The Android app uses only Android framework
   APIs, the Linux client only libc, the Ubuntu desktop app only what Ubuntu ships
-  (Python, GTK 4, libadwaita), and the Windows client only the Windows SDK.
-  (Build tools such as Inno Setup for the Windows installer are fine.) Please
+  (Python, GTK 4, libadwaita), the Windows client only the Windows SDK, and the
+  macOS client only Apple's frameworks.
+  (Build tools such as Inno Setup for the Windows installer or XcodeGen for the
+  macOS project are fine.) Please
   talk to us in an issue before adding a library.
-- **One phone app for every desktop.** Desktop clients (Linux and Windows today,
-  macOS later) all speak the protocol in [PROTOCOL.md](PROTOCOL.md). Changes
+- **One phone app for every desktop.** Desktop clients (Linux, Windows and
+  macOS) all speak the protocol in [PROTOCOL.md](PROTOCOL.md). Changes
   to the protocol must stay backward compatible, so an older phone app keeps
   working with a newer desktop and vice versa, and must update PROTOCOL.md.
 - **Test on real hardware.** Camera and video behavior varies between phones.
@@ -25,6 +27,7 @@ improvements are all welcome. By taking part you agree to follow the
 | [android/](android/) | Phone app: camera, JPEG encoder, TCP server, background service | Java |
 | [linux/](linux/) | `webcamdroid` client and JPEG decoder, `webcamdroid-gui` desktop app, packaging | C, Python |
 | [windows/](windows/) | Windows desktop app, virtual camera DLL, installer ([windows/README.md](windows/README.md)) | C++ |
+| [macos/](macos/) | macOS app and Camera Extension ([macos/README.md](macos/README.md)) | Swift |
 | [PROTOCOL.md](PROTOCOL.md) | Wire protocol between the phone and every desktop client | — |
 
 ## Building and running
@@ -65,11 +68,25 @@ windows\build\Release\camtest.exe dshow 5 frame.bmp windows\build\Release\WebCam
 
 See [windows/README.md](windows/README.md) for how the pieces fit together.
 
+**macOS** (Xcode; installing the camera extension needs an Apple Developer
+Program team signed in to Xcode):
+
+```sh
+cd macos
+./test.sh                  # unit tests, including a fake phone over localhost
+./build-app.sh --install   # builds, signs, copies to /Applications and opens it
+WCD_DEVICE_TEST=1 ./test.sh --filter DeviceTests   # against a real phone on USB
+```
+
+See [macos/README.md](macos/README.md) for how the pieces fit together.
+
 ## Checking your change
 
 Pull requests run [CI](.github/workflows/ci.yml), which builds the Linux client
 with warnings as errors, checks the desktop app and shell scripts, builds the
-`.deb`, and builds the Android app. Before opening a pull request, please also:
+`.deb`, builds the Android app, builds the Windows app and installer and checks
+that the camera DLL delivers frames, and runs the macOS tests and an unsigned
+build of the macOS app. Before opening a pull request, please also:
 
 - run the parts you changed against a real phone (USB and, if relevant, Wi‑Fi);
 - for video changes, confirm a real app sees the camera (for example Chrome

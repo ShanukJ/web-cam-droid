@@ -17,3 +17,9 @@ __pycache__/
 windows/build/
 windows/build32/
 windows/dist/
+# macOS
+macos/.build/
+macos/dist/
+.swiftpm/
+.DS_Store
+xcuserdata/

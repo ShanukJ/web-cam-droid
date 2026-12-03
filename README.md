@@ -4,8 +4,8 @@
 [![Latest release](https://img.shields.io/github/v/release/ShanukJ/web-cam-droid)](https://github.com/ShanukJ/web-cam-droid/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Use an Android phone as a webcam over USB or WiFi, on Ubuntu or Windows. There
-are small programs for each and no third-party libraries:
+Use an Android phone as a webcam over USB or WiFi, on Ubuntu, Windows or macOS.
+There are small programs for each and no third-party libraries:
 
 - **Android app** ([android/](android/)): plain Java with framework APIs only (about 33 KB APK, Android 7+).
   It captures with Camera2, encodes JPEG, and serves the frames over TCP.
@@ -20,10 +20,13 @@ are small programs for each and no third-party libraries:
   and a notification-area icon, plus a virtual camera DLL that every video app
   sees: a Media Foundation virtual camera on Windows 11, a DirectShow camera on
   Windows 10. C++ with only the Windows SDK; it reuses the Linux JPEG decoder.
+- **macOS app** ([macos/](macos/)): a SwiftUI app with a live preview and a menu
+  bar icon, plus a Camera Extension named WebCamDroid that video apps use like a
+  normal webcam. Swift with only Apple's frameworks (macOS 13+).
 
 The phone app is the same for every desktop OS. Desktop clients speak the small
-protocol in [PROTOCOL.md](PROTOCOL.md), so a macOS client can be added later
-without changing the app.
+protocol in [PROTOCOL.md](PROTOCOL.md), so more clients can be added without
+changing the app.
 
 ```
  Android phone                                   Ubuntu PC
@@ -239,10 +242,11 @@ windows/   Windows client (C++, Windows SDK only; see windows/README.md)
   camera/                 virtual camera DLL: Media Foundation source (11), DirectShow filter (10)
   installer/              Inno Setup script for the installer
   build.ps1               builds everything into windows/dist (-Installer for the setup .exe)
+macos/     macOS client (Swift/SwiftUI app + Camera Extension, see macos/README.md)
 PROTOCOL.md               wire protocol shared by all desktop clients
 ```
 
-## Adding macOS
+## Adding another desktop client
 
 The phone side stays the same. A new desktop client needs to:
 
@@ -250,12 +254,14 @@ The phone side stays the same. A new desktop client needs to:
    UDP 8766 beacon), then follow [PROTOCOL.md](PROTOCOL.md).
 2. Decode the JPEG frames. `linux/jpeg.c` is portable C and can be reused as is
    (the Windows client does).
-3. Expose a virtual camera. That's the only OS-specific part. On macOS 12.3+
-   it's a CoreMediaIO Camera Extension (System Extension).
+3. Expose a virtual camera. That's the only OS-specific part: v4l2loopback on
+   Linux, a Media Foundation source or DirectShow filter on Windows
+   ([windows/README.md](windows/README.md)), a CoreMediaIO Camera Extension on
+   macOS ([macos/README.md](macos/README.md)).
 
 ## Contributing
 
-Contributions are welcome, from bug reports to a macOS client. See
+Contributions are welcome, from bug reports to new features. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send a pull
 request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 

@@ -61,3 +61,15 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           cd android
           ./gradlew assembleDebug --no-daemon -q
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        run: macos/test.sh
+
+      - name: Build the app and camera extension (unsigned)
+        run: UNSIGNED=1 macos/build-app.sh

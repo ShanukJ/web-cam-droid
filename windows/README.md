@@ -48,7 +48,10 @@ windows\dist\install.ps1   # asks for admin; copies to Program Files, registers 
 
 Both add a Start menu shortcut, an entry in **Settings › Apps** and a
 firewall rule allowing the phone's discovery broadcast (UDP 8766, for this app
-only). Uninstall from Settings › Apps (or `uninstall.ps1`).
+only). The firewall rule is optional: the installer asks, ticked by default
+(`/MERGETASKS="!firewall"` skips it in a silent install), and `install.ps1`
+skips it with `-NoFirewall`. Without it, Wi‑Fi needs the phone's IP entered in
+the app. Uninstall from Settings › Apps (or `uninstall.ps1`).
 
 USB needs `adb`: `winget install Google.PlatformTools`. The app finds it in
 PATH, next to the app, in the Android SDK or where winget puts it.

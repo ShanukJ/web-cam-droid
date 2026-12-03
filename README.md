@@ -97,9 +97,10 @@ user. Remove it with `./uninstall.sh`.
 ### Windows (10 or 11)
 
 Download `WebCamDroid-<version>-setup.exe` and run it. It installs the app and
-the virtual camera for all users, so it asks for administrator rights, and it
-allows the phone's Wi‑Fi discovery through the firewall. Open **WebCamDroid**
-from the Start menu. Remove it from **Settings › Apps**.
+the virtual camera for all users, so it asks for administrator rights. It also
+offers to let the app through Windows Firewall so it can find the phone on
+Wi‑Fi (ticked by default). Open **WebCamDroid** from the Start menu. Remove it
+from **Settings › Apps**.
 
 The installer isn't code-signed yet (see [Code signing](#code-signing)), so
 Windows SmartScreen warns about it: choose **More info › Run anyway**.
@@ -240,6 +241,9 @@ webcamdroid --snapshot test.ppm   # save one frame and exit (connection test)
 
 - **SmartScreen blocks the installer**: choose **More info › Run anyway** (the
   installer isn't code-signed yet).
+- **Phone not found over Wi‑Fi**: if you unticked the firewall option while
+  installing, Windows blocks the phone's discovery broadcast. Run the installer
+  again with the option ticked, or enter the phone's IP in the app.
 - **Camera missing in an app**: the camera exists only while it's on in
   WebCamDroid. Start it, then reopen the app's camera settings.
 

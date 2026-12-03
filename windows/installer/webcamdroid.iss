@@ -1,7 +1,8 @@
 ; WebCamDroid installer (Inno Setup 6). Build it with: windows\build.ps1 -Installer
 ; Installs for all users: the app, the virtual camera (registered machine-wide,
-; because Windows 11's Frame Server service loads it), a firewall rule for Wi-Fi
-; discovery and a Start menu shortcut. Uninstalling removes all of it.
+; because Windows 11's Frame Server service loads it) and a Start menu shortcut.
+; It asks before adding a firewall rule for Wi-Fi discovery (on by default; skip it
+; in a silent install with /MERGETASKS="!firewall"). Uninstalling removes all of it.
 
 #define AppExe     AddBackslash(SourcePath) + "..\dist\WebCamDroid.exe"
 #define AppVersion GetStringFileInfo(AppExe, "ProductVersion")
@@ -45,6 +46,9 @@ RestartApplications=no
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Changes the system's firewall, so the user decides. Without it, Wi-Fi works only with
+; the phone's IP typed into the app; USB is unaffected.
+Name: firewall; Description: "Allow WebCamDroid through Windows Firewall to find your phone on Wi-Fi (incoming UDP port 8766, for this app only)"; GroupDescription: "Wi-Fi:"
 
 [Files]
 Source: "..\dist\WebCamDroid.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -63,9 +67,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\WebCamDroid"; Flags: dontcreatekey uninsdeletekey
 
 [Run]
-; The phone announces itself by UDP broadcast on port 8766; allow it for this app only.
+; The phone announces itself by UDP broadcast on port 8766; allow it for this app only,
+; if the user chose to. The old rule is always removed first, so unticking the task
+; when reinstalling or updating takes the rule away.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden waituntilterminated
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow program=""{app}\WebCamDroid.exe"" protocol=UDP localport=8766 profile=any"; Flags: runhidden waituntilterminated; StatusMsg: "Allowing phone discovery through the firewall..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow program=""{app}\WebCamDroid.exe"" protocol=UDP localport=8766 profile=any"; Flags: runhidden waituntilterminated; StatusMsg: "Allowing phone discovery through the firewall..."; Tasks: firewall
 Filename: "{app}\WebCamDroid.exe"; Description: "{cm:LaunchProgram,WebCamDroid}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]

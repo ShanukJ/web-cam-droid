@@ -42,7 +42,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 A debug build can't update a release build from GitHub (different signing
 keys). Uninstall the release app first, or build a release with your own key
-(see the README).
+(see [RELEASING.md](RELEASING.md#android-signing)).
 
 **Linux** (gcc and make; GTK 4 and libadwaita Python bindings for the desktop app):
 

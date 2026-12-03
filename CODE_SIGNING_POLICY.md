@@ -3,6 +3,9 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io/),
 certificate by [SignPath Foundation](https://signpath.org/).
 
+> **Status:** signing through SignPath Foundation is waiting for the project's
+> approval. Until then, Windows releases are published unsigned.
+
 ## What is signed
 
 The Windows release files published on this repository's

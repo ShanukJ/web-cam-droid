@@ -78,9 +78,9 @@ After installing, on Windows 11: start the camera in the app, then
 
 ## Signing releases
 
-Release builds are signed through the [SignPath Foundation](https://signpath.org/)
-program for open source projects ([policy](../CODE_SIGNING_POLICY.md)). The
-release workflow signs in two rounds: the app and camera DLLs first, then the
+Release builds are to be signed through the [SignPath Foundation](https://signpath.org/)
+program for open source projects ([policy](../CODE_SIGNING_POLICY.md)), which
+hasn't approved the project yet. The release workflow signs in two rounds: the app and camera DLLs first, then the
 installer built from them. One-time setup:
 
 1. Apply at [about.signpath.io/product/open-source](https://about.signpath.io/product/open-source)

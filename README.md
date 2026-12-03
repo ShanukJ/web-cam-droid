@@ -68,9 +68,9 @@ your user. Remove it with `./uninstall.sh`.
 **Releases** page and run it. It installs the app and the virtual camera for all
 users (so it asks for administrator rights) and allows the phone's Wi‑Fi
 discovery through the firewall. Open **WebCamDroid** from the Start menu. Remove
-it from **Settings › Apps**. Releases are code-signed through SignPath (see
-[Code signing](#code-signing)). Until a release has built up download
-reputation, SmartScreen may still warn about it: choose **More info › Run anyway**.
+it from **Settings › Apps**. The installer isn't code-signed yet (see
+[Code signing](#code-signing)), so Windows SmartScreen warns about it: choose
+**More info › Run anyway**.
 
 For USB, also install `adb`: `winget install Google.PlatformTools`. To build it
 yourself, see [windows/README.md](windows/README.md).
@@ -267,9 +267,11 @@ you're done. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Code signing
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/),
-certificate by [SignPath Foundation](https://signpath.org/). See the
-[code signing policy](CODE_SIGNING_POLICY.md).
+Code signing for the Windows releases is planned through the
+[SignPath Foundation](https://signpath.org/) program for open source projects,
+which hasn't approved the project yet. Until then the Windows installer and the
+files it installs are unsigned. See the [code signing policy](CODE_SIGNING_POLICY.md)
+for how releases will be signed.
 
 ## License
 

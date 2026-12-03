@@ -1,0 +1,33 @@
+#include <winver.h>
+#include "resource.h"
+
+IDI_APP ICON "app.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    WCD_VERSION_BIN
+ PRODUCTVERSION WCD_VERSION_BIN
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "WebCamDroid"
+            VALUE "FileDescription",  "WebCamDroid"
+            VALUE "FileVersion",      WCD_VERSION_STR
+            VALUE "InternalName",     "WebCamDroid"
+            VALUE "LegalCopyright",   "MIT License"
+            VALUE "OriginalFilename", "WebCamDroid.exe"
+            VALUE "ProductName",      "WebCamDroid"
+            VALUE "ProductVersion",   WCD_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

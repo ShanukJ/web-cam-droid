@@ -167,6 +167,12 @@ jobs:
             exit 1
           fi
 
+      # Gradle's downloads from the cache that CI builds on main write (see ci.yml).
+      # Read-only here: a release never writes the cache.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
       - name: Build signed APK
         env:
           KEYSTORE_BASE64: ${{ secrets.WEBCAMDROID_KEYSTORE_BASE64 }}

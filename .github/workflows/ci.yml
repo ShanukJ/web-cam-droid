@@ -56,6 +56,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Caches Gradle's downloads, so builds don't depend on Maven Central answering
+      # (it rate-limits shared runners with 429s). Only builds on main write the cache.
+      - uses: gradle/actions/setup-gradle@v6
+
       - name: Build the app
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"

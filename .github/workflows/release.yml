@@ -1,19 +1,135 @@
-# Builds the Linux package and the signed Android app and publishes both as a GitHub Release.
+# Builds the Linux package, the Windows installer and the signed Android app, and publishes them as a GitHub Release.
 # Release: git tag v1.0.0 && git push origin v1.0.0   (the tag must match versionName in android/app/build.gradle)
 # Repository variable DEB_MAINTAINER: "Name <email>" for the .deb.
 # Repository secrets (Android release signing key): WEBCAMDROID_KEYSTORE_BASE64,
 # WEBCAMDROID_KEYSTORE_PASSWORD, WEBCAMDROID_KEY_PASSWORD; variable WEBCAMDROID_KEY_ALIAS.
+# Windows code signing (SignPath Foundation): variable SIGNPATH_ORGANIZATION_ID, secret
+# SIGNPATH_API_TOKEN. Without them the Windows installer is published unsigned.
 name: Release
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch: # build both without releasing (download them from the run's artifacts)
+  workflow_dispatch: # build them without releasing (download them from the run's artifacts)
 
 permissions:
   contents: write
 
 jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read   # the SignPath action downloads this run's artifacts
+    env:
+      # Signing turns on once the SignPath settings exist (see CODE_SIGNING_POLICY.md):
+      # variable SIGNPATH_ORGANIZATION_ID and secret SIGNPATH_API_TOKEN; optional variables
+      # SIGNPATH_PROJECT_SLUG (default web-cam-droid) and SIGNPATH_SIGNING_POLICY_SLUG
+      # (default release-signing). Until then the installer is published unsigned.
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches the app version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $app = (Select-String -Path android/app/build.gradle -Pattern "versionName\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
+          if ("v$app" -ne $env:GITHUB_REF_NAME) {
+            Write-Output "::error::Tag $env:GITHUB_REF_NAME does not match versionName $app in android/app/build.gradle"
+            exit 1
+          }
+
+      - name: Install Inno Setup if the runner lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build the app and camera DLLs
+        shell: pwsh
+        run: windows/build.ps1
+
+      # Signing round 1: the files the installer will contain
+      # (artifact configuration: windows/signing/windows-binaries.xml).
+      - name: Upload the app and DLLs for signing
+        if: env.SIGN == 'true'
+        id: unsigned-binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-binaries
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            windows/dist/WebCamDroid.exe
+            windows/dist/WebCamDroidCamera.dll
+            windows/dist/x86/WebCamDroidCamera.dll
+
+      - name: Sign the app and DLLs
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'web-cam-droid' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: windows-binaries
+          github-artifact-id: ${{ steps.unsigned-binaries.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: windows/dist   # replaces the unsigned files
+
+      - name: Build the installer
+        shell: pwsh
+        run: windows/build.ps1 -PackageOnly
+
+      # Signing round 2: the installer (windows/signing/windows-installer.xml).
+      - name: Upload the installer for signing
+        if: env.SIGN == 'true'
+        id: unsigned-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          if-no-files-found: error
+          retention-days: 1
+          path: windows/dist/WebCamDroid-*-setup.exe
+
+      - name: Sign the installer
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'web-cam-droid' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: windows-installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: windows/dist
+
+      - name: Verify the signatures
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          $files = @('windows/dist/WebCamDroid.exe', 'windows/dist/WebCamDroidCamera.dll',
+                     'windows/dist/x86/WebCamDroidCamera.dll') + (Get-ChildItem windows/dist/WebCamDroid-*-setup.exe).FullName
+          $bad = 0
+          foreach ($f in $files) {
+            $s = Get-AuthenticodeSignature $f
+            Write-Output "$($s.Status)  $($s.SignerCertificate.Subject)  $f"
+            # Every file must be validly signed with the SignPath Foundation certificate.
+            if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
+              Write-Output "::error::$f is not signed by SignPath Foundation"
+              $bad++
+            }
+          }
+          if ($bad) { exit 1 }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          if-no-files-found: error
+          path: windows/dist/WebCamDroid-*-setup.exe
+
   deb:
     name: Linux package
     # Built on the oldest supported Ubuntu so the package installs on 24.04 and newer.
@@ -89,12 +205,14 @@ jobs:
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: [deb, apk]
+    needs: [deb, apk, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: dist
+          # Only the finished files; not the unsigned-* artifacts sent for signing.
+          pattern: "{deb,apk,windows}"
           merge-multiple: true
 
       - name: Attach to the release

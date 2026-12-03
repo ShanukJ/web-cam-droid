@@ -13,6 +13,10 @@ __pycache__/
 *.jks
 *.keystore
 *.p12
+# Windows
+windows/build/
+windows/build32/
+windows/dist/
 # macOS
 macos/.build/
 macos/dist/

@@ -7,11 +7,12 @@ improvements are all welcome. By taking part you agree to follow the
 ## Ground rules
 
 - **No third-party dependencies.** The Android app uses only Android framework
-  APIs, the Linux client only libc, and the desktop app only what Ubuntu ships
-  (Python, GTK 4, libadwaita). Please talk to us in an issue before adding a
-  library.
-- **One phone app for every desktop.** Desktop clients (Linux today, Windows
-  and macOS later) all speak the protocol in [PROTOCOL.md](PROTOCOL.md). Changes
+  APIs, the Linux client only libc, the Ubuntu desktop app only what Ubuntu ships
+  (Python, GTK 4, libadwaita), and the Windows client only the Windows SDK.
+  (Build tools such as Inno Setup for the Windows installer are fine.) Please
+  talk to us in an issue before adding a library.
+- **One phone app for every desktop.** Desktop clients (Linux and Windows today,
+  macOS later) all speak the protocol in [PROTOCOL.md](PROTOCOL.md). Changes
   to the protocol must stay backward compatible, so an older phone app keeps
   working with a newer desktop and vice versa, and must update PROTOCOL.md.
 - **Test on real hardware.** Camera and video behavior varies between phones.
@@ -23,6 +24,7 @@ improvements are all welcome. By taking part you agree to follow the
 |--------|------------|----------|
 | [android/](android/) | Phone app: camera, JPEG encoder, TCP server, background service | Java |
 | [linux/](linux/) | `webcamdroid` client and JPEG decoder, `webcamdroid-gui` desktop app, packaging | C, Python |
+| [windows/](windows/) | Windows desktop app, virtual camera DLL, installer ([windows/README.md](windows/README.md)) | C++ |
 | [PROTOCOL.md](PROTOCOL.md) | Wire protocol between the phone and every desktop client | — |
 
 ## Building and running
@@ -51,6 +53,17 @@ make                      # builds the webcamdroid client
 ```
 
 `linux/packaging/build-deb.sh` builds the `.deb` package.
+
+**Windows** (Visual Studio 2022 or its Build Tools with the C++ workload and a
+Windows 11 SDK; Inno Setup 6 for the installer):
+
+```powershell
+windows\build.ps1 -Installer                     # app, camera DLLs and dist\WebCamDroid-<version>-setup.exe
+windows\build\Release\WebCamDroid.exe --dev-local   # try it without installing (DirectShow path only)
+windows\build\Release\camtest.exe dshow 5 frame.bmp windows\build\Release\WebCamDroidCamera.dll
+```
+
+See [windows/README.md](windows/README.md) for how the pieces fit together.
 
 ## Checking your change
 

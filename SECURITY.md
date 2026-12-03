@@ -30,3 +30,8 @@ These are by design in the current version and don't need a report:
   WebCamDroid virtual camera writable for all users, so the client can tell
   running apps the camera is available. This only lets local users re-announce
   that one device.
+- On Windows, the app passes video to the virtual camera through shared memory
+  that any logged-on user of the computer can write to, so another local user
+  could replace the WebCamDroid picture while it is in use. The installer also
+  allows the phone's discovery broadcast (UDP 8766) through the firewall for
+  the WebCamDroid app only.

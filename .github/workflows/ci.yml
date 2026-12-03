@@ -14,6 +14,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Inno Setup if the runner lacks it
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build the app, both camera DLLs (warnings are errors) and the installer
+        shell: pwsh
+        run: windows/build.ps1 -Installer
+
+      - name: Check the camera DLL runs a DirectShow graph
+        shell: pwsh
+        run: windows/build/Release/camtest.exe dshow 2 placeholder.bmp windows/build/Release/WebCamDroidCamera.dll
+
   linux:
     name: Linux
     runs-on: ubuntu-24.04
